@@ -164,7 +164,20 @@ nav .abrebusca kbd{white-space:nowrap}
 .destacado{animation:destello 2.4s ease-out}
 @keyframes destello{0%,30%{box-shadow:0 0 0 4px var(--amarillo);background-color:rgba(242,183,5,.18)}100%{box-shadow:0 0 0 4px transparent}}
 @media (max-width:980px){#buscam{display:grid}.busca{padding:12px 8px}}
-@media print{.busca{display:none!important}}
+/* Barra para recorrer los resultados, centrada bajo el texto */
+.pasar{position:fixed;z-index:8;bottom:22px;left:calc(50% + 155px);transform:translateX(-50%);display:flex;align-items:center;height:44px;max-width:calc(100vw - 460px);border-radius:22px;background:var(--navy);color:#fff;border:2px solid rgba(255,255,255,.2);box-shadow:0 4px 14px rgba(0,0,0,.3);overflow:hidden}
+.pasar[hidden]{display:none}
+.pasar button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;height:100%;min-width:44px;padding:0 10px;border:0;background:none;color:inherit;font:400 13px "Barlow",system-ui,sans-serif;cursor:pointer}
+.pasar button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.pasar button:focus-visible{outline:2px solid var(--amarillo);outline-offset:-4px;border-radius:20px}
+.pasar button:disabled{opacity:.35;cursor:default}
+.pasar svg{width:18px;height:18px}
+.pasar .lista{flex:0 1 auto;min-width:0;white-space:nowrap}
+.pasar .lista b{font-weight:600;font-variant-numeric:tabular-nums}
+.pasar .lista span{overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.pasar .aviso{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:980px){.pasar{left:12px;right:72px;transform:none;max-width:none}.pasar .lista{flex:1 1 auto}}
+@media print{.busca,.pasar{display:none!important}}
 @media print{nav,.boton,#via,.escena{display:none}main{margin:0}header.portada{min-height:0;background:none;color:#000}.portada h1{color:#000}}
 
 [hidden]{display:none!important}
@@ -15221,7 +15234,7 @@ p.pl,p.li,p.nota{padding-left:1.2em}p.li::before{left:2px}p.k1{margin-left:12px}
 <div class="busca" id="busca" role="dialog" aria-label="Buscar en la documentación"><div class="caja">
 <div class="campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Busca, &#39;texto exacto&#39; o &quot;pregunta a la IA&quot;…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><kbd>Esc</kbd></div>
 <div class="estado" id="estado">Escribe una palabra o una frase</div><div class="interp" id="interp"></div><ol id="res"></ol>
-<div class="ayuda"><span>↑ ↓ moverse</span><span>Intro ir al resultado</span><span>Código de requisito: F(B)-6</span><span>'comillas simples' texto exacto</span><span>"comillas dobles" pregunta a la IA (Claude, OpenAI, Gemini o Mistral)</span></div></div></div>
+<div class="ayuda"><span>↑ ↓ moverse</span><span>Intro ir al resultado</span><span>F3 / Mayús+F3 siguiente / anterior</span><span>Código de requisito: F(B)-6</span><span>'comillas simples' texto exacto</span><span>"comillas dobles" pregunta a la IA (Claude, OpenAI, Gemini o Mistral)</span></div></div></div>
 <script>
 (function(){
 var b=document.body,r=document.documentElement,DOCS={"rcf": "Reglamento de Circulación", "emb": "ASFA Embarcado", "ope": "Operación de trenes", "con": "Gestión de configuración", "ubi": "Ubicación de balizas", "adif": "ASFA Vía vigente", "via": "ASFA Vía beta"};
@@ -15270,6 +15283,7 @@ addEventListener('load',function(){var t=destino();if(t&&t.el)t.el.scrollIntoVie
 // dobles" pregunta a la IA, que responde a partir de los pasajes de los documentos; sin comillas se encuentran todos
 // los sitios que contienen el texto (aunque sea dentro de una palabra) y, si no aparece tal cual, se busca por
 // conceptos. Un código de requisito («F(B)-6») lleva directamente a ese requisito.
+// Al ir a un resultado queda una barra para pasar al siguiente o al anterior sin volver a abrir el buscador.
 // En una página con varios documentos, unas casillas eligen en cuáles se busca (la elección se recuerda en el navegador).
 (function(){
 var cap=document.getElementById('busca'),q=document.getElementById('q'),res=document.getElementById('res'),est=document.getElementById('estado'),interp=document.getElementById('interp');
@@ -15429,9 +15443,9 @@ function pintar(punt,cs,inf){ultimo={punt:punt,cs:cs,est:inf};
  var max=punt[0][1],grupos={},orden=[];
  punt.forEach(function(p){var d=p[0].doc||'';if(!grupos[d]){grupos[d]={d:d,n:p[0].dn||'',lista:[],max:p[1]};orden.push(grupos[d])}grupos[d].lista.push(p)});
  var dosier=vista==='dosier'&&orden.length>1,html='';vis=[];
- if(!dosier){vis=punt.slice(0,60).map(function(p){return{u:p[0],r:p[1]/max}});html=vis.map(function(o,k){return fila(o,k,cs)}).join('')}
+ serie=[];if(!dosier){serie=punt.map(function(p){return p[0]});vis=punt.slice(0,60).map(function(p){return{u:p[0],r:p[1]/max}});html=vis.map(function(o,k){return fila(o,k,cs)}).join('')}
  else{orden.sort(function(a,b){return b.max-a.max});
-  orden.forEach(function(g){var tope=abierto[g.d]?TOPE_DOC_MAS:TOPE_DOC,ms=g.lista.slice(0,tope);
+  orden.forEach(function(g){g.lista.forEach(function(p){serie.push(p[0])});var tope=abierto[g.d]?TOPE_DOC_MAS:TOPE_DOC,ms=g.lista.slice(0,tope);
    html+='<li class="grupo d-'+g.d+'"><i></i><b>'+esc(g.n||g.d)+'</b><span>'+g.lista.length+(g.lista.length===1?' mención':' menciones')+'</span>'+
     (g.lista.length>ms.length?'<button type="button" data-doc="'+g.d+'">ver '+Math.min(TOPE_DOC_MAS,g.lista.length)+'</button>':'')+'</li>';
    ms.forEach(function(p){var o={u:p[0],r:p[1]/max};html+=fila(o,vis.length,cs);vis.push(o)})})}
@@ -15439,7 +15453,7 @@ function pintar(punt,cs,inf){ultimo={punt:punt,cs:cs,est:inf};
   (inf.modo?' · '+inf.modo:'')+inf.docs+(dosier?' · en '+orden.length+(orden.length===1?' documento':' documentos')+', se muestran '+vis.length
    :(punt.length>60?' · se muestran 60':''));
  sel=0;res.innerHTML=html}
-var sel=0,vis=[],vigente=[];
+var sel=0,vis=[],vigente=[],serie=[]; // serie: todos los resultados en el orden de la lista, también los que no se muestran
 function esc(t){return t.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
 function stemsDe(cs){var m=new Set();cs.forEach(function(c){c.alt.forEach(function(_,s){m.add(s)})});return m}
 // posición (en el texto normalizado, de la misma longitud que el original) de la primera frase que aparece en u
@@ -15468,8 +15482,31 @@ function resaltar(e,m){var w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),n
  nodos.forEach(function(nd){var t=nd.nodeValue,rg=toks(norm(t)).filter(function(x){return m.has(x.s)&&!VACIAS.has(x.w)});if(!rg.length)return;
   var f=document.createDocumentFragment(),i=0;rg.forEach(function(x){f.appendChild(document.createTextNode(t.slice(i,x.a)));var mk=document.createElement('mark');mk.className='hl';mk.textContent=t.slice(x.a,x.b);f.appendChild(mk);i=x.b});
   f.appendChild(document.createTextNode(t.slice(i)));nd.parentNode.replaceChild(f,nd)})}
-function ir(k){var o=vis[k];if(!o)return;cerrar();quitar();if(o.u.doc&&window.mostrarDoc)window.mostrarDoc(o.u.doc,false);if(!(frases.length&&resaltarFrases(o.u.e,frases)))resaltar(o.u.e,stemsDe(vigente));
- o.u.e.scrollIntoView({block:'center'});o.u.e.classList.remove('destacado');void o.u.e.offsetWidth;o.u.e.classList.add('destacado')}
+function mostrar(u,fr,cs){quitar();if(u.doc&&window.mostrarDoc)window.mostrarDoc(u.doc,false);if(!(fr.length&&resaltarFrases(u.e,fr)))resaltar(u.e,stemsDe(cs));
+ // un elemento más alto que la ventana se centra en su primera coincidencia, para que quede a la vista
+ var mk=u.e.offsetHeight>innerHeight*.7?u.e.querySelector('mark.hl'):null;var d=mk||u.e;
+ // los saltos largos, sin animación
+ d.scrollIntoView({block:'center',behavior:Math.abs(d.getBoundingClientRect().top)>2*innerHeight?'instant':'auto'});
+ document.querySelectorAll('.destacado').forEach(function(x){x.classList.remove('destacado')});void u.e.offsetWidth;u.e.classList.add('destacado')}
+// Recorrido de los resultados: conserva la consulta con la que se abrió aunque después se escriba otra en el buscador
+var paso=null,FLECHA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
+var barra=document.createElement('div');barra.className='pasar';barra.hidden=true;barra.setAttribute('role','toolbar');barra.setAttribute('aria-label','Recorrer los resultados de la búsqueda');
+barra.innerHTML='<button type="button" class="ant" title="Resultado anterior (Mayús + F3)" aria-label="Resultado anterior">'+FLECHA+'M6 15l6-6 6 6"/></svg></button>'+
+ '<button type="button" class="lista" title="Volver a la lista de resultados"><b></b><span></span></button>'+
+ '<button type="button" class="sig" title="Resultado siguiente (F3)" aria-label="Resultado siguiente">'+FLECHA+'M6 9l6 6 6-6"/></svg></button>'+
+ '<button type="button" class="fin" title="Terminar (Esc)" aria-label="Terminar el recorrido">'+FLECHA+'M6 6l12 12M18 6L6 18"/></svg></button><i class="aviso" role="status"></i>';
+document.body.appendChild(barra);
+function irPaso(){var u=paso.us[paso.i],n=paso.us.length,uno=n<2;mostrar(u,paso.fr,paso.cs);
+ barra.querySelector('b').textContent=(paso.i+1)+' de '+n;barra.querySelector('.lista span').textContent=(u.dn?u.dn+' · ':'')+(u.s.num||u.s.tt);
+ barra.querySelector('.aviso').textContent='Resultado '+(paso.i+1)+' de '+n;
+ barra.querySelector('.ant').disabled=uno;barra.querySelector('.sig').disabled=uno;barra.hidden=false}
+// tras el último resultado se vuelve al primero, y al revés
+function pasar(d){if(!paso)return;var n=paso.us.length;paso.i=(paso.i+d+n)%n;irPaso()}
+function terminar(){paso=null;barra.hidden=true;quitar()}
+function ir(k){var o=vis[k];if(!o)return;cerrar();paso={us:serie,i:Math.max(0,serie.indexOf(o.u)),fr:frases,cs:vigente};irPaso();
+ barra.querySelector('.sig').focus({preventScroll:true})}
+barra.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
+ if(b.classList.contains('sig'))pasar(1);else if(b.classList.contains('ant'))pasar(-1);else if(b.classList.contains('lista'))abrir();else terminar()});
 // ---------------------------------------------------------------------------
 // Búsqueda con IA: "entre comillas dobles". Se eligen los pasajes más relacionados de los documentos marcados y se le
 // piden a un modelo de IA, que responde citando los apartados. Funciona con la clave de API del propio usuario de
@@ -15616,7 +15653,8 @@ pan.addEventListener('click',function(ev){var b=ev.target.closest('button'),a=ev
 pan.addEventListener('change',function(ev){var t=ev.target;
  if(t.classList.contains('prov')&&pendienteIA&&!pan.querySelector('.clavein')){lsSet('asfa-ia-prov',t.value);proponerIA(pendienteIA)}
  else if(t.classList.contains('modelo'))lsSet('asfa-ia-modelo2-'+provIA(),t.value.trim())});
-function abrir(){document.body.classList.remove('abierto');cap.classList.add('abierta');q.focus();q.select();if(q.value)buscar()}
+function abrir(){document.body.classList.remove('abierto');cap.classList.add('abierta');q.focus();q.select();if(q.value)buscar();
+ if(paso){var a=vis.findIndex(function(o){return o.u===paso.us[paso.i]});if(a>=0){sel=a;marcar()}}}
 function cerrar(){cap.classList.remove('abierta')}
 document.getElementById('abrebusca').onclick=abrir;document.getElementById('buscam').onclick=abrir;
 var temp;q.addEventListener('input',function(){clearTimeout(temp);temp=setTimeout(buscar,150)});
@@ -15627,7 +15665,9 @@ cap.addEventListener('click',function(ev){if(ev.target===cap)cerrar()});
 document.addEventListener('keydown',function(ev){
  if((ev.key==='k'||ev.key==='K')&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();abrir();return}
  if(ev.key==='/'&&!cap.classList.contains('abierta')&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();abrir();return}
- if(!cap.classList.contains('abierta'))return;
+ if(!cap.classList.contains('abierta')){if(!paso)return;
+  if(ev.key==='F3'||((ev.key==='g'||ev.key==='G')&&(ev.ctrlKey||ev.metaKey))){ev.preventDefault();pasar(ev.shiftKey?-1:1)}
+  else if(ev.key==='Escape')terminar();return}
  if(ev.key==='Escape'){cerrar()}else if(ev.key==='ArrowDown'){ev.preventDefault();if(sel<vis.length-1){sel++;marcar()}}
  else if(ev.key==='ArrowUp'){ev.preventDefault();if(sel>0){sel--;marcar()}}
  else if(ev.key==='Enter'){ev.preventDefault();if(pendienteIA)preguntarIA(pendienteIA);else ir(sel)}});
